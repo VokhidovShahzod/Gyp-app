@@ -248,6 +248,24 @@ function norms() {
 }
 const yt = e => `https://www.youtube.com/results?search_query=${encodeURIComponent(lang() === 'en' ? e.en + ' proper form' : e.ru + ' техника выполнения')}`;
 
+/* Embedded YouTube player (GitHub Pages build). Shows a thumbnail; tapping plays the video inside the app. */
+function vidHtml(e, compact) {
+  const v = (window.VIDEOS || {})[e.id];
+  if (!v) return `<a class="btn ghost wide" href="${yt(e)}" target="_blank" rel="noopener">${ic('video')}${esc(lang() === 'en' ? 'Watch on YouTube' : 'Смотреть на YouTube')}</a>`;
+  const en = lang() === 'en';
+  return `<div class="vbox${compact ? ' compact' : ''}" data-ids="${v.join(',')}" data-i="0">
+    <button class="vthumb" data-vp="play" aria-label="${esc(en ? 'Play video' : 'Смотреть видео')}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="" loading="lazy"><span class="vplay">${ic('play')}</span><span class="vlab">${esc(en ? 'Technique video' : 'Видео техники')}</span></button>
+    <div class="vrow">${v.length > 1 ? `<button class="btn sm ghost" data-vp="alt">${ic('swap')}${esc(en ? 'Another video' : 'Другое видео')}</button>` : ''}<a class="btn sm ghost" data-vp="yt" href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener">${esc(en ? 'Open in YouTube' : 'Открыть в YouTube')}</a></div></div>`;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-vp]'); if (!b || b.dataset.vp === 'yt') return;
+  const box = b.closest('.vbox'); if (!box) return; ev.preventDefault();
+  const ids = box.dataset.ids.split(','); let i = +box.dataset.i;
+  const play = id => { const f = box.querySelector('.vthumb, .vframe'); const fr = document.createElement('div'); fr.className = 'vframe'; fr.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; f.replaceWith(fr); };
+  if (b.dataset.vp === 'play') play(ids[i]);
+  if (b.dataset.vp === 'alt') { i = (i + 1) % ids.length; box.dataset.i = i; const a = box.querySelector('[data-vp="yt"]'); if (a) a.href = 'https://www.youtube.com/watch?v=' + ids[i]; play(ids[i]); }
+});
+
 /* ---------- body map ---------- */
 function bodyMap(lit = [], click = false) {
   return ANAT.map({ lit, click, labels: lang() === 'en' ? ['Front', 'Back'] : ['Спереди', 'Сзади'], aria: esc(T('bodyMap')) });
@@ -386,7 +404,7 @@ function exSheet(id) {
   openSheet(`<div class="between"><div><div class="mute small">${esc(gName(e.g))} · ${esc(zName(e.g, e.z))}</div><h2 style="margin:4px 0 0">${esc(exName(e))}</h2></div><button class="x" data-act="close" aria-label="${esc(T('close'))}">×</button></div>
   <div class="sheethero"><div class="bigthumb">${ANAT.thumb(e.g, e.z)}</div><div><div class="num" style="font-size:30px">${e.sets} × ${e.lo}–${e.hi}${e.unit === 's' ? T('seconds') : ''}</div><div class="mute small">${esc(T('setsReps'))}</div></div></div>
   ${demoHtml(e)}
-  <a class="btn ghost wide" href="${yt(e)}" target="_blank" rel="noopener">${ic('video')}${esc(lang() === 'en' ? 'Watch on YouTube' : 'Смотреть на YouTube')}</a>
+  ${vidHtml(e)}
   <h3 style="margin-top:16px">${esc(T('tech'))}</h3><ol class="steps">${e.steps[lang()].map(s => `<li>${esc(s)}</li>`).join('')}</ol>
   <div class="banner"><div><b>${esc(T('mistake'))}:</b> ${esc(e.mist[lang()])}</div></div>
   ${b ? `<p><span class="tag">${esc(T('pr'))}</span> ${e.unit === 's' ? b.s.r + T('seconds') : fmtW(b.s.w) + ' × ' + b.s.r} <span class="mute tiny">${esc(b.k)}</span></p>` : ''}
@@ -612,7 +630,7 @@ function woRender() {
   <label class="f">${esc(e.unit === 's' ? T('secs') : T('reps'))}<div class="stepper"><button data-act="wostep" data-f="r" data-v="-1" aria-label="-1">−</button><input id="woR" inputmode="numeric" value="${v.r}"><button data-act="wostep" data-f="r" data-v="1" aria-label="+1">+</button></div></label>
   <p class="help" style="margin:0">${esc(lang() === 'en' ? 'Do the set, adjust weight and reps if needed, then tap the button. Rest starts automatically.' : 'Сделай подход, поправь вес и повторы, если нужно, и нажми кнопку. Отдых начнётся сам.')}</p><button class="btn red wide" style="min-height:64px;font-size:20px" data-act="wodone">${ic('check')}${esc(T('done'))}</button>
   <div class="grid3"><button class="btn ghost sm" data-act="wonav" data-v="-1" ${W.idx === 0 ? 'disabled' : ''}>${esc(T('prev'))}</button><button class="btn ghost sm" data-act="wonav" data-v="1">${esc(T('skipEx'))}</button><button class="btn ghost sm" data-act="wofinish">${esc(T('finish'))}</button></div>
-  <section class="wotech">${demoHtml(e)}<div class="between" style="margin-top:12px"><h3 style="margin:0">${esc(T('tech'))}</h3><a class="btn sm red" href="${yt(e)}" target="_blank" rel="noopener">${ic('video')}${esc(lang() === 'en' ? 'Video' : 'Видео')}</a></div><ol class="steps">${e.steps[lang()].map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="banner" style="margin:0"><div><b>${esc(T('mistake'))}:</b> ${esc(e.mist[lang()])}</div></div>${st().notes[e.id] ? `<p class="small"><b>${esc(T('note'))}:</b> ${esc(st().notes[e.id])}</p>` : ''}</section>`;
+  <section class="wotech">${demoHtml(e)}${vidHtml(e, 1)}<h3 style="margin:14px 0 0">${esc(T('tech'))}</h3><ol class="steps">${e.steps[lang()].map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="banner" style="margin:0"><div><b>${esc(T('mistake'))}:</b> ${esc(e.mist[lang()])}</div></div>${st().notes[e.id] ? `<p class="small"><b>${esc(T('note'))}:</b> ${esc(st().notes[e.id])}</p>` : ''}</section>`;
   MOTION.mount($('#woIn'));
 }
 

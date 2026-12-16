@@ -98,6 +98,15 @@ nav.tabs a.on{color:var(--red)}
 .mn{font:700 12px Manrope,sans-serif;color:var(--red);flex:none}
 .mstep.in{animation:fadein .5s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.vbox{margin:12px 0}
+.vthumb,.vframe{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;border:0;padding:0;cursor:pointer}
+.vthumb img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.vplay{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#fff;box-shadow:0 8px 30px rgba(255,59,47,.5)}
+.vplay svg{width:26px;height:26px;margin-left:3px}
+.vlab{position:absolute;left:12px;bottom:10px;color:#fff;font:600 13px Inter,sans-serif;text-shadow:0 1px 6px #000}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.vrow .btn{flex:1}
 .dzone{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;align-items:center;gap:2px;width:70px}
 .dzone .anat{width:60px;height:60px;border-radius:12px;background:var(--card)}
 .dzone span{font-size:10px;color:var(--mute);text-align:center;line-height:1.2}
@@ -234,6 +243,7 @@ ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:4px 0}
 <script src="data.js"></script>
 <script src="anatomy.js"></script>
 <script src="motion.js"></script>
+<script src="videos.js"></script>
 <script>window.H3_PENDING = true;</script>
 <script type="module" src="human3d.js" onerror="window.H3_PENDING=false;(window.H3_QUEUE||[]).forEach(r=>MOTION.mount3d(r));window.H3_QUEUE=[]"></script>
 <script src="app.js"></script>
