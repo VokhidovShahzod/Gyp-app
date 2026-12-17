@@ -325,7 +325,7 @@ function build(w, gltf, P, live) {
     cam.position.set(look.x + Math.cos(yaw) * Math.cos(pitch) * dist, look.y + Math.sin(pitch) * dist, look.z + Math.sin(yaw) * Math.cos(pitch) * dist); cam.lookAt(look);
     R3.render(sc, cam);
   };
-  w._r3 = render; render(.3);
+  w._r3 = t => { try { render(t); } catch (e) { console.error(e); delete w._r3; cv.remove(); if (svg) svg.style.display = ''; } }; w._r3(.3);
   return render;
 }
 
@@ -335,8 +335,9 @@ const H3 = window.HUMAN3D = {
     const ws = [...root.querySelectorAll('.mwrap[data-ex]')].filter(w => !w._r3 && !w._h3);
     if (!ws.length) return;
     ws.forEach(w => w._h3 = 1);
-    loadModel().then(g => ws.forEach(w => { try { if (w.isConnected) build(w, g, window.MOTION.pose(w.dataset.ex, 0), live); } catch (e) { console.error(e); } }))
-      .catch(e => console.error('model', e));
+    const fallback = w => { try { delete w._r3; const c = w.querySelector('canvas.m3d'); if (c) c.remove(); const s = w.querySelector('svg'); if (s) s.style.display = ''; } catch (e) { } };
+    loadModel().then(g => ws.forEach(w => { try { if (w.isConnected) build(w, g, window.MOTION.pose(w.dataset.ex, 0), live); } catch (e) { console.error(e); fallback(w); } }))
+      .catch(e => { console.error('model', e); ws.forEach(fallback); if (window.MOTION.mount3d) window.MOTION.mount3d(root); });
   },
   _build: build, _load: loadModel, _dbg: { regionW, REG, bindPos }
 };
