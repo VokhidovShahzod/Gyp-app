@@ -99,6 +99,7 @@ function rems() {
   return st().rem;
 }
 function remToday(r, i = dow(new Date())) { return r.days === 'all' || (r.days === 'train' ? groupsOn(i).length > 0 : groupsOn(i).length === 0); }
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 let dbRef = null; const pending = {}; const inflight = {};
 function persist() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
@@ -630,8 +631,18 @@ function woRender() {
   <label class="f">${esc(e.unit === 's' ? T('secs') : T('reps'))}<div class="stepper"><button data-act="wostep" data-f="r" data-v="-1" aria-label="-1">−</button><input id="woR" inputmode="numeric" value="${v.r}"><button data-act="wostep" data-f="r" data-v="1" aria-label="+1">+</button></div></label>
   <p class="help" style="margin:0">${esc(lang() === 'en' ? 'Do the set, adjust weight and reps if needed, then tap the button. Rest starts automatically.' : 'Сделай подход, поправь вес и повторы, если нужно, и нажми кнопку. Отдых начнётся сам.')}</p><button class="btn red wide" style="min-height:64px;font-size:20px" data-act="wodone">${ic('check')}${esc(T('done'))}</button>
   <div class="grid3"><button class="btn ghost sm" data-act="wonav" data-v="-1" ${W.idx === 0 ? 'disabled' : ''}>${esc(T('prev'))}</button><button class="btn ghost sm" data-act="wonav" data-v="1">${esc(T('skipEx'))}</button><button class="btn ghost sm" data-act="wofinish">${esc(T('finish'))}</button></div>
+  <button class="btn ghost wide" style="margin-top:8px" data-act="woswap">${ic('swap')}${esc(lang() === 'en' ? 'Swap exercise' : 'Заменить упражнение')}</button>
+  ${W.swapOpen ? woSwapList(e) : ''}
   <section class="wotech">${demoHtml(e)}${vidHtml(e, 1)}<h3 style="margin:14px 0 0">${esc(T('tech'))}</h3><ol class="steps">${e.steps[lang()].map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="banner" style="margin:0"><div><b>${esc(T('mistake'))}:</b> ${esc(e.mist[lang()])}</div></div>${st().notes[e.id] ? `<p class="small"><b>${esc(T('note'))}:</b> ${esc(st().notes[e.id])}</p>` : ''}</section>`;
   MOTION.mount($('#woIn'));
+}
+
+function woSwapList(e) {
+  const en = lang() === 'en', inPlan = new Set(W.q.map(x => x.e.id));
+  const all = Object.values(EXI).filter(x => x.g === e.g && x.id !== e.id && !inPlan.has(x.id));
+  all.sort((a, b) => (b.z === e.z) - (a.z === e.z));
+  if (!all.length) return `<p class="help">${esc(en ? 'No other exercises for this muscle.' : 'Других упражнений на эту мышцу нет.')}</p>`;
+  return `<div class="card" style="margin-top:8px;padding:10px"><div class="mute small" style="margin-bottom:6px">${esc(en ? 'Pick a replacement (saved for next time too)' : 'Выбери замену (запомню и на следующие разы)')}</div>${all.map(x => `<button class="btn ghost wide" style="justify-content:space-between;margin-top:6px" data-act="wopick" data-v="${x.id}"><span>${esc(exName(x))}</span><small class="mute">${esc(zName(x.g, x.z))}</small></button>`).join('')}</div>`;
 }
 
 function addSet(id, w, r) {
@@ -807,6 +818,8 @@ document.addEventListener('click', ev => {
     case 'brestore': { const t = $('#bpaste').value.trim(); if (!t) return; if (!restoreArm) { restoreArm = true; el.textContent = T('sure'); el.classList.add('red'); setTimeout(() => { restoreArm = false; const b = $('#brestore'); if (b) { b.textContent = T('restore'); b.classList.remove('red'); } }, 5000); return; } restoreArm = false; doRestore(t); break; }
     case 'woclose': woClose(); break;
     case 'wodone': woDone(); break;
+    case 'woswap': W.swapOpen = !W.swapOpen; woRender(); break;
+    case 'wopick': { const it = W.q[W.idx], from = it.e.id; if (!EXI[v]) break; st().swap = st().swap || {}; for (const kk in st().swap) if (st().swap[kk] === from) st().swap[kk] = v; if (!Object.values(st().swap).includes(v)) st().swap[from] = v; delete st().swap[v]; const D2 = day(); if (D2.ai) D2.ai.items.forEach(x => { if (x.id === from) x.id = v; }); touchDay(dkey(new Date())); touchSettings(); it.e = EXI[v]; it.done = D2.sets.filter(x => x.ex === v).length; W.swapOpen = false; woRender(); toast(T('applied')); break; }
     case 'woskip': W.rest = 0; clearInterval(timer); woRender(); break;
     case 'woadd': W.restEnd += num(v) * 1000; W.rest = Math.max(W.rest, Math.ceil((W.restEnd - Date.now()) / 1000)); break;
     case 'wostep': { const inp = el.dataset.f === 'w' ? $('#woW') : $('#woR'); inp.value = fmtW(Math.max(0, num(inp.value) + num(v))); break; }
