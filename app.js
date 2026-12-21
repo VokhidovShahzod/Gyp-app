@@ -115,11 +115,16 @@ function vidClick(b) {
   const f = box.querySelector('.vthumb, .vframe'); const fr = document.createElement('div'); fr.className = 'vframe';
   fr.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${ids[i]}?autoplay=1&playsinline=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; f.replaceWith(fr);
 }
+function photoHtml(e) {
+  const v = (window.VIDEOS || {})[e.id]; if (!v) return '';
+  return `<div class="vbox ph" data-ids="${v.join(',')}" data-i="0"><button class="vthumb" data-vp="play" aria-label="Смотреть, как делать: ${esc(e.ru)}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="${esc(e.ru)}" loading="lazy"><span class="vplay">${ic('play')}</span><span class="vlab">Нажми: видео прямо здесь</span></button></div>`;
+}
+const smallPhoto = e => { const v = (window.VIDEOS || {})[e.id]; return v ? `<img class="sph" src="https://i.ytimg.com/vi/${v[0]}/mqdefault.jpg" alt="" loading="lazy">` : `<div class="thumb sm">${ANAT.thumb(e.g, e.z)}</div>`; };
 function techHtml(e) {
   const L = { con: 'Усилие · выдох', hold: 'Сожми мышцу', ecc: 'Медленно назад · вдох', rest: 'Пауза', walk: 'Иди ровно, держи хват' };
   const steps = [...e.steps.ru, 'Не делай: ' + e.mist.ru];
   return `<div class="demo">${MOTION.svg(e.id, { L, steps }).replace('<div class="mwrap"', `<div class="mwrap" data-g="${e.g}" data-z="${e.z}"`)}<div class="dzone">${ANAT.thumb(e.g, e.z)}<span>${esc(zName(e.g, e.z))}</span></div></div>
-  ${vidHtml(e)}<ol class="steps">${e.steps.ru.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="banner" style="margin:0"><div><b>Частая ошибка:</b> ${esc(e.mist.ru)}</div></div>`;
+  <ol class="steps">${e.steps.ru.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="banner" style="margin:0"><div><b>Частая ошибка:</b> ${esc(e.mist.ru)}</div></div>`;
 }
 
 /* ---------- views ---------- */
@@ -144,7 +149,7 @@ function vToday() {
     const other = [0, 1, 2, 3, 4, 5, 6].filter(j => j !== wd && (S.plan[j] || []).length);
     if (other.length) h += `<section class="card"><h3 style="margin:0">Сегодня другая тренировка?</h3><p class="help">Например, если пропустил прошлую. План на неделю не изменится.</p>
       <div class="daypick">${other.map(j => `<button class="btn ghost" data-act="start" data-v="${j}">${DSH[j]}: ${esc(titleOf(S.plan[j].map(x => x.id)))}</button>`).join('')}</div></section>`;
-    if (plan.length) h += `<section class="card"><h3 style="margin:0 0 6px">Что будет</h3>${plan.map((x, i) => { const e = EXI[x.id], l = lastFor(x.id); return `<div class="pex"><span class="mute">${i + 1}</span><span class="nm">${esc(e.ru)}<br><small class="mute">${esc(zName(e.g, e.z))}${l ? ` · прошлый раз ${fw(l.sets[0].w)}×${l.sets[0].r}` : ''}</small></span><b>${x.sets}×${x.lo}–${x.hi}</b></div>`; }).join('')}</section>`;
+    if (plan.length) h += `<section class="card"><h3 style="margin:0 0 6px">Что будет</h3>${plan.map((x, i) => { const e = EXI[x.id], l = lastFor(x.id); return `<div class="pex">${smallPhoto(e)}<span class="nm">${esc(e.ru)}<br><small class="mute">${esc(zName(e.g, e.z))}${l ? ` · прошлый раз ${fw(l.sets[0].w)}×${l.sets[0].r}` : ''}</small></span><b>${x.sets}×${x.lo}–${x.hi}</b></div>`; }).join('')}</section>`;
   }
   const last = S.sessions.filter(x => x.date !== today()).sort((a, b) => b.date.localeCompare(a.date))[0];
   const wk = weekCount();
@@ -171,10 +176,11 @@ function exCard(s, x, i) {
   const rows = x.sets.map((z, j) => `<div class="setrow"><span class="n">${j + 1}</span><span class="v">${isS ? z.r + ' сек' : `${fw(z.w)} кг × ${z.r}`}</span>${b && z.t === b.t && z.w > 0 ? '<span class="pr">рекорд</span>' : ''}<button data-act="delset" data-v="${i}" data-j="${j}" aria-label="Удалить подход">×</button></div>`).join('');
   const done = x.sets.length >= n;
   return `<div class="exc${done ? ' done' : ''}" id="ex${i}"><div class="top"><div class="thumb">${ANAT.thumb(e.g, e.z)}</div><div style="flex:1;min-width:0"><h3>${i + 1}. ${esc(e.ru)}</h3><div class="mute small">${esc(zName(e.g, e.z))}</div></div><div class="tgt">${x.sets.length}/${n} × ${lo}–${hi}${isS ? 'с' : ''}</div></div>
+    ${photoHtml(e)}
     ${l ? `<div class="prev">Прошлый раз (${fmtDate(l.date)}): <b>${l.sets.map(z => isS ? z.r + 'с' : fw(z.w) + '×' + z.r).join(', ')}</b></div>` : `<div class="prev">Первый раз: начни с лёгкого веса и подбери рабочий.</div>`}
     ${rows}
     <div class="addrow">${isS ? '<span></span>' : `<label>Вес, кг<input id="w${i}" inputmode="decimal" value="${fw(w0)}"></label>`}<label>${isS ? 'Секунды' : 'Повторы'}<input id="r${i}" inputmode="numeric" value="${r0}"></label><button class="btn red" data-act="addset" data-v="${i}">${ic('plus')}Подход</button></div>
-    <div class="exbar"><button class="btn sm ghost" data-act="tech" data-v="${i}">${ic('video')}${openTech === i ? 'Скрыть технику' : 'Техника и видео'}</button><button class="btn sm ghost" data-act="swapex" data-v="${i}">${ic('swap')}Заменить</button><button class="btn sm ghost" data-act="rmex" data-v="${i}">Убрать</button></div>
+    <div class="exbar"><button class="btn sm ghost" data-act="tech" data-v="${i}">${ic('video')}${openTech === i ? 'Скрыть технику' : '3D и техника'}</button><button class="btn sm ghost" data-act="swapex" data-v="${i}">${ic('swap')}Заменить</button><button class="btn sm ghost" data-act="rmex" data-v="${i}">Убрать</button></div>
     ${openTech === i ? `<div class="wotech" style="margin-top:10px">${techHtml(e)}</div>` : ''}</div>`;
 }
 
