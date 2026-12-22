@@ -204,25 +204,38 @@ function vWorkout(s) {
     <button class="linkbtn" data-act="delsess" data-v="${s.id}">Удалить эту тренировку</button></div>`;
   return h;
 }
+function suggest(id, n, lo, hi, l) {
+  if (!l || !l.sets.length) return null;
+  const top = Math.max(...l.sets.map(z => z.w)); if (!(top > 0)) return null;
+  const work = l.sets.filter(z => z.w === top), allHi = l.sets.length >= n && work.every(z => z.r >= hi);
+  const inc = top >= 40 ? 2.5 : top >= 12 ? 2 : 1;
+  if (allHi) return { w: top + inc, msg: `В прошлый раз ты сделал все повторы с ${fw(top)} кг. Сегодня пробуй <b>${fw(top + inc)} кг</b>.`, up: true };
+  if (work.some(z => z.r < lo)) return { w: top, msg: `В прошлый раз было тяжело (меньше ${lo} повторов). Оставь <b>${fw(top)} кг</b> и добей повторы.` };
+  return { w: top, msg: `Оставь <b>${fw(top)} кг</b>. Когда сделаешь все подходы по ${hi}, добавим вес.` };
+}
 function focusCard(s, x, i) {
   const e = EXI[x.id], [n, lo, hi] = x.tgt, l = lastFor(x.id, s.id), b = bestFor(x.id), isS = e.unit === 's';
-  const lastSet = x.sets.at(-1);
-  const w0 = lastSet ? lastSet.w : l ? l.sets[0].w : 0, r0 = lastSet ? lastSet.r : l ? l.sets[0].r : lo;
-  const done = x.sets.length >= n, nextI = s.ex.findIndex((z, j) => j !== i && z.sets.length < z.tgt[0]);
+  const sg = isS ? null : suggest(x.id, n, lo, hi, l);
+  const lastSet = x.sets.at(-1), k = x.sets.length, lp = l ? (l.sets[k] || l.sets.at(-1)) : null;
+  const w0 = lastSet ? lastSet.w : sg ? sg.w : lp ? lp.w : 0, r0 = lastSet ? lastSet.r : lp ? lp.r : lo;
+  const done = k >= n, nextI = s.ex.findIndex((z, j) => j !== i && z.sets.length < z.tgt[0]);
   const v = (window.VIDEOS || {})[e.id];
   const photo = v ? `<div class="vbox fph" data-ids="${v.join(',')}" data-i="0"><button class="vthumb" data-vp="play" aria-label="Видео: ${esc(e.ru)}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="" loading="lazy"><span class="vplay">${ic('play')}</span></button></div>` : '';
-  const chips = Array.from({ length: Math.max(n, x.sets.length) }, (_, j) => { const z = x.sets[j]; return z ? `<div class="chip ok"><small>${j + 1}</small><b>${isS ? z.r + 'с' : fw(z.w) + '×' + z.r}</b>${b && z.t === b.t && z.w > 0 ? '<em>рекорд</em>' : ''}<button data-act="delset" data-v="${i}" data-j="${j}" aria-label="Удалить подход">×</button></div>` : `<div class="chip"><small>${j + 1}</small><b>—</b></div>`; }).join('');
-  const rest = restEnd > Date.now();
+  const f = z => z ? (isS ? z.r + ' с' : `${fw(z.w)} × ${z.r}`) : '—';
+  const rows = Array.from({ length: Math.max(n, k + (done && !moreSet ? 0 : 1)) }, (_, j) => {
+    const z = x.sets[j], pv = l && l.sets[j];
+    return `<tr class="${z ? 'ok' : j === k ? 'cur' : ''}"><td class="n">${j + 1}</td><td class="pv">${f(pv)}</td><td class="nw">${z ? `<b>${f(z)}</b>${b && z.t === b.t && z.w > 0 ? '<em>рекорд</em>' : ''}` : j === k ? '<span>сейчас</span>' : ''}</td><td class="dx">${z ? `<button data-act="delset" data-v="${i}" data-j="${j}" aria-label="Удалить подход">×</button>` : ''}</td></tr>`;
+  }).join('');
   return `<section class="focus${done ? ' done' : ''}">${photo}
     <div class="fbody"><h2>${esc(e.ru)}</h2><div class="fsub">${esc(zName(e.g, e.z))} · цель ${n} × ${lo}–${hi}${isS ? ' сек' : ''}</div>
-    <div class="prev">${l ? `Прошлый раз: <b>${l.sets.map(z => isS ? z.r + 'с' : fw(z.w) + '×' + z.r).join(' · ')}</b>` : 'Первый раз: начни с лёгкого веса.'}</div>
-    <div class="chips">${chips}</div>
-    <div class="restin" id="restin" ${rest ? '' : 'hidden'}><div><small>Отдых</small><b class="t">0:00</b></div><button class="btn sm ghost" data-act="rest30">+30 сек</button><button class="btn sm" data-act="skiprest">Готов</button></div>
-    ${done ? `<div class="donebox">${ic('check')} Упражнение сделано</div>${nextI >= 0 ? `<button class="btn red big wide" data-act="go" data-v="${nextI}">Дальше: ${esc(EXI[s.ex[nextI].id].ru)} →</button>` : `<button class="btn red big wide" data-act="finish">${ic('check')}Всё сделано, закончить</button>`}<button class="linkbtn" data-act="more" data-v="${i}">Сделать ещё подход</button>` : ''}
+    ${sg && !done ? `<div class="tip${sg.up ? ' up' : ''}">${sg.up ? '↑ ' : ''}${sg.msg}</div>` : !l ? '<div class="tip">Первый раз: начни с лёгкого веса и подбери рабочий.</div>' : ''}
+    <table class="sets"><thead><tr><th>#</th><th>Прошлый раз</th><th>Сегодня</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="restin" id="restin" ${restEnd > Date.now() ? '' : 'hidden'}><div><small>Отдых</small><b class="t">0:00</b></div><button class="btn sm ghost" data-act="rest30">+30 сек</button><button class="btn sm" data-act="skiprest">Готов</button></div>
+    ${done ? `<div class="donebox">${ic('check')} Упражнение сделано</div>${nextI >= 0 ? `<button class="btn red big wide" data-act="go" data-v="${nextI}">Дальше: ${esc(EXI[s.ex[nextI].id].ru)} →</button>` : `<button class="btn red big wide" data-act="finish">${ic('check')}Всё сделано, закончить</button>`}${moreSet ? '' : `<button class="linkbtn" data-act="more" data-v="${i}">Сделать ещё подход</button>`}` : ''}
     <div class="steps2" ${done && !moreSet ? 'hidden' : ''}>
       ${isS ? '' : `<div class="stp"><small>Вес, кг</small><div><button data-act="step" data-f="w${i}" data-d="-2.5">−</button><input id="w${i}" inputmode="decimal" value="${fw(w0)}"><button data-act="step" data-f="w${i}" data-d="2.5">+</button></div></div>`}
       <div class="stp"><small>${isS ? 'Секунды' : 'Повторы'}</small><div><button data-act="step" data-f="r${i}" data-d="${isS ? -5 : -1}">−</button><input id="r${i}" inputmode="numeric" value="${r0}"><button data-act="step" data-f="r${i}" data-d="${isS ? 5 : 1}">+</button></div></div>
-      <button class="btn red big wide" data-act="addset" data-v="${i}">${ic('check')}Записать подход ${x.sets.length + 1}</button>
+      <button class="btn red big wide" data-act="addset" data-v="${i}">${ic('check')}Записать подход ${k + 1}</button>
     </div></div></section>`;
 }
 
@@ -281,6 +294,8 @@ function vMore() {
   return header('Ещё') + `<section class="card"><h3 style="margin:0">Отдых между подходами</h3><div class="daypick">${[60, 90, 120, 180].map(v => `<button class="chip${S.rest === v ? ' on' : ''}" data-act="rest" data-v="${v}">${v} сек</button>`).join('')}</div></section>
   <section class="card"><h3 style="margin:0">Резервная копия</h3><p class="help">Все данные хранятся в этом браузере (в двух местах сразу). Раз в неделю скачивай копию: с ней можно перенести всё на другой телефон.</p>
   <div class="grid2"><button class="btn ghost" data-act="export">Скачать копию</button><label class="btn ghost" style="cursor:pointer">Загрузить копию<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>
+  <section class="card"><h3>Перенос на другой телефон</h3><p class="help">Нажми «Скопировать код», отправь его себе в Telegram, на новом телефоне открой сайт, вставь код сюда и нажми «Загрузить».</p>
+  <button class="btn ghost wide" data-act="codeout">Скопировать код</button><textarea id="codebox" rows="3" placeholder="Вставь код сюда" style="width:100%;margin-top:10px"></textarea><button class="btn ghost wide" style="margin-top:8px" data-act="codein">Загрузить из кода</button></section>
   <section class="card"><h3 style="margin:0">Начать с чистого листа</h3><p class="help">Удаляет все тренировки, план и питание.</p><button class="btn ghost wide" data-act="wipe">Удалить все данные</button></section>
   <p class="mute small" style="text-align:center">3D-модель: Quaternius (CC0). Видео: YouTube.</p>`;
 }
@@ -331,6 +346,27 @@ function tickRest() {
 function beep() { try { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.3, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.start(); o.stop(actx.currentTime + .6); } catch (e) { } }
 
 /* ---------- actions ---------- */
+async function zip(str, dir) {
+  if (!window.CompressionStream) return null;
+  const st = new Blob([str]).stream().pipeThrough(dir ? new CompressionStream('gzip') : new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+async function codeOut() {
+  const js = JSON.stringify(S); let code;
+  try { const z = await zip(js, 1); code = z ? 'G1' + btoa(Array.from(z, c => String.fromCharCode(c)).join('')) : 'J1' + btoa(unescape(encodeURIComponent(js))); } catch (e) { code = 'J1' + btoa(unescape(encodeURIComponent(js))); }
+  const box = $('#codebox'); box.value = code;
+  try { await navigator.clipboard.writeText(code); toast('Код скопирован'); } catch (e) { box.select(); toast('Скопируй код из поля'); }
+}
+async function codeIn() {
+  const c = ($('#codebox').value || '').trim();
+  try {
+    let js; const raw = atob(c.slice(2));
+    if (c.startsWith('G1')) js = new TextDecoder().decode(await zip(Uint8Array.from(raw, ch => ch.charCodeAt(0)), 0));
+    else if (c.startsWith('J1')) js = decodeURIComponent(escape(raw)); else throw 0;
+    const o = JSON.parse(js); if (!o || !o.plan || !Array.isArray(o.sessions)) throw 0;
+    S = fix(o); save(); render(); toast('Данные загружены');
+  } catch (e) { toast('Код не подошёл'); }
+}
 function startFrom(j) {
   const plan = S.plan[j] || [];
   let s = sessToday();
@@ -378,7 +414,10 @@ document.addEventListener('click', ev => {
       else { s.done = true; s.end = Date.now(); s.ex = s.ex.filter(x => x.sets.length || true); }
       clearInterval(restI); $('#rest').hidden = true; restEnd = 0; openTech = null; save(); render(); window.scrollTo(0, 0); break;
     }
-    case 'delsess': if (!sure(el, 'Удалить навсегда? Нажми ещё раз')) break; S.sessions = S.sessions.filter(x => x.id !== v); save(); render(true); toast('Тренировка удалена'); break;
+    case 'delsess': { const t = S.sessions.find(x => x.id === v); if (!t) break; $('#sheetIn').innerHTML = `<h2>Удалить тренировку?</h2><p class="help">${esc(t.title)}, ${fmtDate(t.date)}, подходов: ${nSets(t)}. Вернуть её будет нельзя.</p><div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="close">Отмена</button><button class="btn red" data-act="delyes" data-v="${t.id}">Удалить</button></div>`; pickFor = null; $('#sheet').hidden = false; break; }
+    case 'delyes': S.sessions = S.sessions.filter(x => x.id !== v); clearInterval(restI); restEnd = 0; $('#rest').hidden = true; document.body.classList.remove('resting'); openTech = null; save(); closeSheet(); render(); window.scrollTo(0, 0); toast('Тренировка удалена'); break;
+    case 'codeout': codeOut(); break;
+    case 'codein': codeIn(); break;
     case 'pset': { const x = S.plan[v][+el.dataset.i]; x.sets = Math.max(1, Math.min(8, x.sets + +el.dataset.d)); save(); render(true); break; }
     case 'pmove': { const p = S.plan[v], i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= p.length) break; [p[i], p[j]] = [p[j], p[i]]; save(); render(true); break; }
     case 'prm': S.plan[v].splice(+el.dataset.i, 1); save(); render(true); break;

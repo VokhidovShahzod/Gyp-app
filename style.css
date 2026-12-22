@@ -349,3 +349,16 @@ h3{margin:0 0 4px}
 .wonav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .woend{margin-top:18px;display:grid;gap:8px}
 .wotech{margin-top:10px}
+.tip{margin:12px 0 0;font-size:14px;line-height:1.4;background:var(--card2);border-radius:12px;padding:10px 12px;color:var(--mute)}.tip b{color:var(--ink)}
+.tip.up{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ink)}.tip.up b{color:var(--ok)}
+table.sets{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+.sets th{font:600 11px Inter,sans-serif;color:var(--mute);text-align:left;padding:0 6px 6px;text-transform:uppercase;letter-spacing:.04em}
+.sets td{padding:9px 6px;border-top:1px solid var(--line)}
+.sets td.n{width:28px;color:var(--mute);font:700 14px Manrope,sans-serif}
+.sets td.pv{color:var(--mute);font:600 15px Manrope,sans-serif}
+.sets td.nw b{font:800 17px Manrope,sans-serif}.sets td.nw span{color:var(--red);font-weight:700;font-size:13px}
+.sets td.nw em{font:700 10px Inter,sans-serif;font-style:normal;color:#fff;background:var(--red);border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.sets td.dx{width:32px;text-align:right}.sets td.dx button{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;width:32px;height:28px}
+.sets tr.ok td{background:color-mix(in srgb,var(--ok) 9%,transparent)}.sets tr.ok td.nw b{color:var(--ok)}
+.sets tr.cur td{background:color-mix(in srgb,var(--red) 8%,transparent)}
+#codebox{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);padding:8px}
