@@ -128,60 +128,102 @@ function techHtml(e) {
 }
 
 /* ---------- views ---------- */
-let route = 'today', openTech = null, pickFor = null;
+let route = 'today', openTech = null, pickFor = null, moreSet = false;
 function header(title, sub) { return `<div style="margin:6px 0 4px"><h1 style="margin:0">${esc(title)}</h1>${sub ? `<p class="mute" style="margin:4px 0 0">${esc(sub)}</p>` : ''}</div>`; }
 
 function vToday() {
   const s = sessToday(), wd = dow(new Date()), plan = S.plan[wd] || [];
   if (s && !s.done) return vWorkout(s);
-  let h = '';
+  let h = weekStrip();
   if (s && s.done) {
-    h += `<section class="card hero" style="display:block"><div class="day">${DAYS[wd]} · сегодня</div><h1 class="groups">${esc(s.title)}</h1>
-      <p style="margin:8px 0 0"><b class="ok">${ic('check')} Тренировка сохранена.</b> ${nSets(s)} подходов, тоннаж ${Math.round(tonnage(s))} кг.</p>
-      <div class="grid2" style="margin-top:12px"><button class="btn ghost" data-act="reopen">Продолжить</button><a class="btn ghost" href="#log">Открыть журнал</a></div></section>`;
+    h += `<section class="card hero2"><div class="day">${DAYS[wd]} · сегодня</div><h1>${esc(s.title)}</h1>
+      <p class="okline">${ic('check')} Тренировка сохранена: ${nSets(s)} подходов, ${Math.round(tonnage(s))} кг общий вес</p>
+      <div class="grid2"><button class="btn ghost" data-act="reopen">Продолжить</button><a class="btn ghost" href="#log">Журнал</a></div></section>`;
+  } else if (plan.length) {
+    h += `<section class="card hero2"><div class="day">${DAYS[wd]} · сегодня</div><h1>${esc(titleOf(plan.map(x => x.id)))}</h1>
+      <div class="strip">${plan.map(x => `<div class="sq">${cover(EXI[x.id], 'mq')}<span>${esc(EXI[x.id].ru)}</span></div>`).join('')}</div>
+      <div class="meta">${plan.length} упражнений · ${plan.reduce((a, x) => a + x.sets, 0)} подходов · ~${Math.round(plan.reduce((a, x) => a + x.sets, 0) * 2.6)} мин</div>
+      <button class="btn red big wide" data-act="start" data-v="${wd}">${ic('play')}Начать</button></section>`;
   } else {
-    const ids = plan.map(x => x.id);
-    h += `<section class="card hero"><div class="htxt"><div class="day">${DAYS[wd]} · сегодня</div>
-      <h1 class="groups${plan.length ? '' : ' rest'}">${plan.length ? groupsOf(ids).map(g => `<span>${esc(gName(g))}</span>`).join('') : 'День отдыха'}</h1>
-      ${plan.length ? `<div class="pills"><span class="pill"><b>${plan.length}</b> упражнений</span><span class="pill"><b>${plan.reduce((a, x) => a + x.sets, 0)}</b> подходов</span></div>
-      <button class="btn red big wide" data-act="start" data-v="${wd}">${ic('play')}Начать тренировку</button>` : `<p class="mute" style="margin:8px 0 0">Мышцы растут во время отдыха. Если всё-таки хочешь потренироваться, выбери тренировку ниже.</p>`}
-      </div><div class="map">${ANAT.map({ lit: groupsOf(ids), click: false, labels: ['Спереди', 'Сзади'], aria: 'Мышцы' })}</div></section>`;
-    const other = [0, 1, 2, 3, 4, 5, 6].filter(j => j !== wd && (S.plan[j] || []).length);
-    if (other.length) h += `<section class="card"><h3 style="margin:0">Сегодня другая тренировка?</h3><p class="help">Например, если пропустил прошлую. План на неделю не изменится.</p>
-      <div class="daypick">${other.map(j => `<button class="btn ghost" data-act="start" data-v="${j}">${DSH[j]}: ${esc(titleOf(S.plan[j].map(x => x.id)))}</button>`).join('')}</div></section>`;
-    if (plan.length) h += `<section class="card"><h3 style="margin:0 0 6px">Что будет</h3>${plan.map((x, i) => { const e = EXI[x.id], l = lastFor(x.id); return `<div class="pex">${smallPhoto(e)}<span class="nm">${esc(e.ru)}<br><small class="mute">${esc(zName(e.g, e.z))}${l ? ` · прошлый раз ${fw(l.sets[0].w)}×${l.sets[0].r}` : ''}</small></span><b>${x.sets}×${x.lo}–${x.hi}</b></div>`; }).join('')}</section>`;
+    h += `<section class="card hero2"><div class="day">${DAYS[wd]} · сегодня</div><h1>День отдыха</h1><p class="mute" style="margin:6px 0 0">Мышцы растут, пока ты отдыхаешь. Хочешь потренироваться, выбери ниже.</p></section>`;
   }
-  const last = S.sessions.filter(x => x.date !== today()).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const wk = weekCount();
-  h += `<section class="grid3"><div class="card stat"><div class="num">${wk}</div><div class="lb">тренировок на этой неделе</div></div><div class="card stat"><div class="num">${S.sessions.filter(x => nSets(x)).length}</div><div class="lb">всего тренировок</div></div><div class="card stat"><div class="num" style="font-size:20px">${last ? fmtDate(last.date) : '—'}</div><div class="lb">прошлая тренировка</div></div></section>`;
+  if (!s || !s.done) {
+    const other = [0, 1, 2, 3, 4, 5, 6].filter(j => j !== wd && (S.plan[j] || []).length);
+    if (other.length) h += `<section class="card"><h3>Другая тренировка сегодня</h3><p class="help">Если пропустил прошлую. План на неделю не изменится.</p>
+      <div class="daypick">${other.map(j => `<button class="btn ghost" data-act="start" data-v="${j}"><b>${DSH[j]}</b>&nbsp;${esc(titleOf(S.plan[j].map(x => x.id)))}</button>`).join('')}</div></section>`;
+  }
+  h += progressCard();
   return h;
+}
+function weekStrip() {
+  const d0 = new Date(); d0.setDate(d0.getDate() - dow(d0));
+  const cells = [0, 1, 2, 3, 4, 5, 6].map(j => { const d = new Date(d0); d.setDate(d0.getDate() + j); const k = dkey(d); const done = S.sessions.some(s => s.date === k && nSets(s)); const pl = (S.plan[j] || []).length; return `<div class="wd${done ? ' done' : ''}${k === today() ? ' now' : ''}${pl ? ' pl' : ''}"><small>${DSH[j]}</small><i>${done ? ic('check') : d.getDate()}</i></div>`; }).join('');
+  return `<section class="week">${cells}<div class="wsum"><b>${weekCount()}</b> из ${[0, 1, 2, 3, 4, 5, 6].filter(j => (S.plan[j] || []).length).length}<br><small>за неделю</small></div></section>`;
 }
 function weekCount() { const d = new Date(); d.setDate(d.getDate() - dow(d)); const k = dkey(d); return S.sessions.filter(s => s.date >= k && nSets(s)).length; }
+function series(id) {
+  return S.sessions.filter(s => s.ex.some(e => e.id === id && e.sets.some(x => x.w > 0))).sort((a, b) => a.date.localeCompare(b.date))
+    .map(s => ({ d: s.date, w: Math.max(...s.ex.filter(e => e.id === id).flatMap(e => e.sets.map(x => x.w))) }));
+}
+function spark(pts) {
+  if (pts.length < 2) return '<div class="spk empty">нужно 2+ тренировки</div>';
+  const ws = pts.map(p => p.w), mn = Math.min(...ws), mx = Math.max(...ws), W = 120, H = 36, r = mx - mn || 1;
+  const xy = ws.map((w, i) => [i * W / (ws.length - 1), H - 4 - (w - mn) / r * (H - 8)]);
+  return `<svg class="spk" viewBox="-3 0 ${W + 6} ${H}" aria-hidden="true"><polyline points="${xy.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="3.5" fill="currentColor"/></svg>`;
+}
+function progressCard() {
+  const ids = [...new Set(S.sessions.flatMap(s => s.ex.filter(e => e.sets.some(x => x.w > 0)).map(e => e.id)))]
+    .map(id => ({ id, p: series(id) })).sort((a, b) => b.p.length - a.p.length).slice(0, 5);
+  if (!ids.length) return `<section class="card"><h3>Прогресс</h3><p class="help" style="margin:4px 0 0">После первой тренировки здесь появятся графики твоих весов и рекорды.</p></section>`;
+  return `<section class="card"><h3>Прогресс по весам</h3>${ids.map(({ id, p }) => {
+    const e = EXI[id], last = p.at(-1).w, first = p[0].w, dl = last - first;
+    return `<div class="prg">${cover(e, 'mq', 'sph')}<div class="nm">${esc(e.ru)}<small>${p.length} трен. · рекорд ${fw(bestFor(id).w)} кг</small></div>${spark(p)}<div class="val"><b>${fw(last)}</b> кг<small class="${dl > 0 ? 'up' : ''}">${dl > 0 ? '+' + fw(dl) : dl < 0 ? fw(dl) : '='}</small></div></div>`;
+  }).join('')}</section>`;
+}
+function cover(e, q, cls) {
+  const v = (window.VIDEOS || {})[e.id];
+  return v ? `<img class="${cls || 'cov'}" src="https://i.ytimg.com/vi/${v[0]}/${q || 'hq'}default.jpg" alt="" loading="lazy">` : `<div class="thumb sm">${ANAT.thumb(e.g, e.z)}</div>`;
+}
 
+function curIdx(s) {
+  if (s.cur == null || s.cur >= s.ex.length) { const i = s.ex.findIndex(x => x.sets.length < x.tgt[0]); s.cur = i < 0 ? Math.max(0, s.ex.length - 1) : i; }
+  return s.cur;
+}
 function vWorkout(s) {
-  const doneEx = s.ex.filter(e => e.sets.length >= e.tgt[0]).length;
-  let h = `<section class="card" style="margin-top:6px"><div class="between"><div><div class="mute small">Тренировка · ${fmtDate(s.date)}</div><h1 style="margin:2px 0 0">${esc(s.title)}</h1></div><div class="big2">${doneEx}/${s.ex.length}</div></div>
-    <p class="help" style="margin:8px 0 0">Сделал подход: проверь вес и повторы, нажми «+ Подход». Каждый подход сохраняется сразу.</p></section>`;
-  h += s.ex.map((x, i) => exCard(s, x, i)).join('');
-  h += `<button class="btn ghost wide" style="margin-top:12px" data-act="addex">${ic('plus')}Добавить упражнение</button>
-    <button class="btn red big wide" style="margin-top:12px" data-act="finish">${ic('check')}Закончить тренировку</button>
-    <button class="btn ghost wide" style="margin-top:8px" data-act="delsess" data-v="${s.id}">Удалить эту тренировку</button>`;
+  if (!s.ex.length) return `<section class="card"><h2>${esc(s.title)}</h2><p class="help">В тренировке нет упражнений.</p><button class="btn red wide" data-act="addex">${ic('plus')}Добавить упражнение</button><button class="btn ghost wide" style="margin-top:8px" data-act="finish">Закончить</button></section>`;
+  const i = curIdx(s), x = s.ex[i], doneEx = s.ex.filter(e => e.sets.length >= e.tgt[0]).length;
+  const min = s.start ? Math.max(0, Math.round((Date.now() - s.start) / 60000)) : 0;
+  let h = `<div class="wohead"><div><small>${esc(s.title)}</small><b>Упражнение ${i + 1} из ${s.ex.length}</b></div><div class="woinfo">${doneEx}/${s.ex.length} готово<br><small>${min} мин</small></div></div>
+    <div class="dots">${s.ex.map((e, j) => `<button class="dot${j === i ? ' on' : ''}${e.sets.length >= e.tgt[0] ? ' done' : e.sets.length ? ' part' : ''}" data-act="go" data-v="${j}" aria-label="${esc(EXI[e.id].ru)}">${e.sets.length >= e.tgt[0] ? ic('check') : j + 1}</button>`).join('')}</div>`;
+  h += focusCard(s, x, i);
+  h += `<div class="wonav"><button class="btn ghost" data-act="go" data-v="${i - 1}" ${i ? '' : 'disabled'}>← Назад</button><button class="btn ghost" data-act="go" data-v="${i + 1}" ${i < s.ex.length - 1 ? '' : 'disabled'}>Дальше →</button></div>
+    <div class="exbar"><button class="btn sm ghost" data-act="tech" data-v="${i}">${ic('video')}${openTech === i ? 'Скрыть' : 'Техника'}</button><button class="btn sm ghost" data-act="swapex" data-v="${i}">${ic('swap')}Заменить</button><button class="btn sm ghost" data-act="rmex" data-v="${i}">Убрать</button></div>
+    ${openTech === i ? `<div class="card wotech">${techHtml(EXI[x.id])}</div>` : ''}
+    <div class="woend"><button class="btn ghost wide" data-act="addex">${ic('plus')}Добавить упражнение</button>
+    <button class="btn ${doneEx === s.ex.length ? 'red big' : 'ghost'} wide" data-act="finish">${ic('check')}Закончить тренировку</button>
+    <button class="linkbtn" data-act="delsess" data-v="${s.id}">Удалить эту тренировку</button></div>`;
   return h;
 }
-function exCard(s, x, i) {
-  const e = EXI[x.id], [n, lo, hi] = x.tgt, l = lastFor(x.id, s.id), b = bestFor(x.id);
-  const lastSet = x.sets[x.sets.length - 1];
+function focusCard(s, x, i) {
+  const e = EXI[x.id], [n, lo, hi] = x.tgt, l = lastFor(x.id, s.id), b = bestFor(x.id), isS = e.unit === 's';
+  const lastSet = x.sets.at(-1);
   const w0 = lastSet ? lastSet.w : l ? l.sets[0].w : 0, r0 = lastSet ? lastSet.r : l ? l.sets[0].r : lo;
-  const isS = e.unit === 's';
-  const rows = x.sets.map((z, j) => `<div class="setrow"><span class="n">${j + 1}</span><span class="v">${isS ? z.r + ' сек' : `${fw(z.w)} кг × ${z.r}`}</span>${b && z.t === b.t && z.w > 0 ? '<span class="pr">рекорд</span>' : ''}<button data-act="delset" data-v="${i}" data-j="${j}" aria-label="Удалить подход">×</button></div>`).join('');
-  const done = x.sets.length >= n;
-  return `<div class="exc${done ? ' done' : ''}" id="ex${i}"><div class="top"><div class="thumb">${ANAT.thumb(e.g, e.z)}</div><div style="flex:1;min-width:0"><h3>${i + 1}. ${esc(e.ru)}</h3><div class="mute small">${esc(zName(e.g, e.z))}</div></div><div class="tgt">${x.sets.length}/${n} × ${lo}–${hi}${isS ? 'с' : ''}</div></div>
-    ${photoHtml(e)}
-    ${l ? `<div class="prev">Прошлый раз (${fmtDate(l.date)}): <b>${l.sets.map(z => isS ? z.r + 'с' : fw(z.w) + '×' + z.r).join(', ')}</b></div>` : `<div class="prev">Первый раз: начни с лёгкого веса и подбери рабочий.</div>`}
-    ${rows}
-    <div class="addrow">${isS ? '<span></span>' : `<label>Вес, кг<input id="w${i}" inputmode="decimal" value="${fw(w0)}"></label>`}<label>${isS ? 'Секунды' : 'Повторы'}<input id="r${i}" inputmode="numeric" value="${r0}"></label><button class="btn red" data-act="addset" data-v="${i}">${ic('plus')}Подход</button></div>
-    <div class="exbar"><button class="btn sm ghost" data-act="tech" data-v="${i}">${ic('video')}${openTech === i ? 'Скрыть технику' : '3D и техника'}</button><button class="btn sm ghost" data-act="swapex" data-v="${i}">${ic('swap')}Заменить</button><button class="btn sm ghost" data-act="rmex" data-v="${i}">Убрать</button></div>
-    ${openTech === i ? `<div class="wotech" style="margin-top:10px">${techHtml(e)}</div>` : ''}</div>`;
+  const done = x.sets.length >= n, nextI = s.ex.findIndex((z, j) => j !== i && z.sets.length < z.tgt[0]);
+  const v = (window.VIDEOS || {})[e.id];
+  const photo = v ? `<div class="vbox fph" data-ids="${v.join(',')}" data-i="0"><button class="vthumb" data-vp="play" aria-label="Видео: ${esc(e.ru)}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="" loading="lazy"><span class="vplay">${ic('play')}</span></button></div>` : '';
+  const chips = Array.from({ length: Math.max(n, x.sets.length) }, (_, j) => { const z = x.sets[j]; return z ? `<div class="chip ok"><small>${j + 1}</small><b>${isS ? z.r + 'с' : fw(z.w) + '×' + z.r}</b>${b && z.t === b.t && z.w > 0 ? '<em>рекорд</em>' : ''}<button data-act="delset" data-v="${i}" data-j="${j}" aria-label="Удалить подход">×</button></div>` : `<div class="chip"><small>${j + 1}</small><b>—</b></div>`; }).join('');
+  const rest = restEnd > Date.now();
+  return `<section class="focus${done ? ' done' : ''}">${photo}
+    <div class="fbody"><h2>${esc(e.ru)}</h2><div class="fsub">${esc(zName(e.g, e.z))} · цель ${n} × ${lo}–${hi}${isS ? ' сек' : ''}</div>
+    <div class="prev">${l ? `Прошлый раз: <b>${l.sets.map(z => isS ? z.r + 'с' : fw(z.w) + '×' + z.r).join(' · ')}</b>` : 'Первый раз: начни с лёгкого веса.'}</div>
+    <div class="chips">${chips}</div>
+    <div class="restin" id="restin" ${rest ? '' : 'hidden'}><div><small>Отдых</small><b class="t">0:00</b></div><button class="btn sm ghost" data-act="rest30">+30 сек</button><button class="btn sm" data-act="skiprest">Готов</button></div>
+    ${done ? `<div class="donebox">${ic('check')} Упражнение сделано</div>${nextI >= 0 ? `<button class="btn red big wide" data-act="go" data-v="${nextI}">Дальше: ${esc(EXI[s.ex[nextI].id].ru)} →</button>` : `<button class="btn red big wide" data-act="finish">${ic('check')}Всё сделано, закончить</button>`}<button class="linkbtn" data-act="more" data-v="${i}">Сделать ещё подход</button>` : ''}
+    <div class="steps2" ${done && !moreSet ? 'hidden' : ''}>
+      ${isS ? '' : `<div class="stp"><small>Вес, кг</small><div><button data-act="step" data-f="w${i}" data-d="-2.5">−</button><input id="w${i}" inputmode="decimal" value="${fw(w0)}"><button data-act="step" data-f="w${i}" data-d="2.5">+</button></div></div>`}
+      <div class="stp"><small>${isS ? 'Секунды' : 'Повторы'}</small><div><button data-act="step" data-f="r${i}" data-d="${isS ? -5 : -1}">−</button><input id="r${i}" inputmode="numeric" value="${r0}"><button data-act="step" data-f="r${i}" data-d="${isS ? 5 : 1}">+</button></div></div>
+      <button class="btn red big wide" data-act="addset" data-v="${i}">${ic('check')}Записать подход ${x.sets.length + 1}</button>
+    </div></div></section>`;
 }
 
 function vLog() {
@@ -257,6 +299,7 @@ function render(keepScroll) {
   v.innerHTML = route === 'log' ? vLog() : route === 'plan' ? vPlan() : route === 'food' ? vFood() : route === 'more' ? vMore() : vToday();
   if (openTech != null) MOTION.mount(v);
   if (keepScroll) window.scrollTo(0, y);
+  if (restEnd > Date.now()) tickRest();
   badge();
 }
 
@@ -280,8 +323,10 @@ function startRest() {
 }
 function tickRest() {
   const b = $('#rest'), left = Math.ceil((restEnd - Date.now()) / 1000);
-  if (left <= 0) { clearInterval(restI); b.hidden = true; if (restEnd) { beep(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } } restEnd = 0; return; }
-  b.hidden = false; b.querySelector('.t').textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+  if (left <= 0) { clearInterval(restI); b.hidden = true; document.body.classList.remove('resting'); const inl = $('#restin'); if (inl) inl.hidden = true; if (restEnd) { beep(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } } restEnd = 0; return; }
+  const t = Math.floor(left / 60) + ':' + pad(left % 60), inl = $('#restin');
+  if (inl) { inl.hidden = false; inl.querySelector('.t').textContent = t; b.hidden = true; } else { b.hidden = false; b.querySelector('.t').textContent = t; }
+  document.body.classList.toggle('resting', !b.hidden);
 }
 function beep() { try { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.3, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .6); o.start(); o.stop(actx.currentTime + .6); } catch (e) { } }
 
@@ -306,20 +351,24 @@ document.addEventListener('click', ev => {
       const i = +v, x = s.ex[i], e = EXI[x.id];
       const w = e.unit === 's' ? 0 : Math.max(0, num($('#w' + i).value)), r = Math.max(0, Math.round(num($('#r' + i).value)));
       if (!r) { toast('Укажи количество повторов'); break; }
-      x.sets.push({ w, r, t: Date.now() }); save(); render(true); startRest();
+      x.sets.push({ w, r, t: Date.now() }); moreSet = false; save(); restEnd = Date.now() + S.rest * 1000; render(true); startRest();
       toast(x.sets.length >= x.tgt[0] ? 'Упражнение сделано!' : `Подход ${x.sets.length} сохранён`);
       break;
     }
     case 'delset': { const x = s.ex[+v]; x.sets.splice(+el.dataset.j, 1); save(); render(true); break; }
+    case 'go': { const j = +v; if (j < 0 || j >= s.ex.length) break; s.cur = j; moreSet = false; openTech = null; save(); render(); window.scrollTo(0, 0); break; }
+    case 'more': moreSet = true; render(true); break;
+    case 'step': { const f = $('#' + el.dataset.f); const nv = Math.max(0, Math.round((num(f.value) + +el.dataset.d) * 100) / 100); f.value = fw(nv); break; }
+    case 'rest30': restEnd += 30000; tickRest(); break;
     case 'tech': openTech = openTech === +v ? null : +v; render(true); break;
     case 'swapex': openPicker('swap', { i: +v }); break;
-    case 'rmex': if (!sure(el, s.ex[+v].sets.length ? 'Убрать вместе с подходами?' : 'Точно убрать?')) break; s.ex.splice(+v, 1); retitle(s); openTech = null; save(); render(true); break;
+    case 'rmex': if (!sure(el, s.ex[+v].sets.length ? 'Убрать вместе с подходами?' : 'Точно убрать?')) break; s.ex.splice(+v, 1); s.cur = Math.min(+v, s.ex.length - 1); retitle(s); openTech = null; save(); render(true); break;
     case 'addex': openPicker('add', {}); break;
     case 'padd': openPicker('plan', { j: +v }); break;
     case 'pick': {
       const e = EXI[v]; if (!e || !pickFor) break;
       if (pickFor.mode === 'swap') { const x = s.ex[pickFor.i]; x.id = v; x.tgt = [x.tgt[0], e.lo, e.hi]; retitle(s); openTech = null; toast('Заменено: ' + e.ru); }
-      else if (pickFor.mode === 'add') { s.ex.push({ id: v, sets: [], tgt: [e.sets, e.lo, e.hi] }); retitle(s); toast('Добавлено'); }
+      else if (pickFor.mode === 'add') { s.ex.push({ id: v, sets: [], tgt: [e.sets, e.lo, e.hi] }); s.cur = s.ex.length - 1; retitle(s); toast('Добавлено'); }
       else if (pickFor.mode === 'plan') { (S.plan[pickFor.j] = S.plan[pickFor.j] || []).push(X(v, e.sets, e.lo, e.hi)); toast('Добавлено в план'); }
       save(); closeSheet(); render(true); break;
     }
@@ -337,7 +386,7 @@ document.addEventListener('click', ev => {
     case 'fadd': { const n = $('#fn').value.trim(), k = num($('#fk').value), p = num($('#fp').value); if (!n && !k) { toast('Напиши, что съел'); break; } (S.food[today()] = S.food[today()] || []).push({ n: n || 'Еда', k, p }); save(); render(true); break; }
     case 'fdel': S.food[today()].splice(+v, 1); save(); render(true); break;
     case 'rest': S.rest = +v; save(); render(true); break;
-    case 'skiprest': restEnd = 0; clearInterval(restI); $('#rest').hidden = true; break;
+    case 'skiprest': restEnd = 0; clearInterval(restI); $('#rest').hidden = true; document.body.classList.remove('resting'); { const inl = $('#restin'); if (inl) inl.hidden = true; } break;
     case 'export': {
       const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
       const u = URL.createObjectURL(blob), aa = document.createElement('a'); aa.href = u; aa.download = `gym-backup-${today()}.json`; document.body.appendChild(aa); aa.click(); aa.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); break;
