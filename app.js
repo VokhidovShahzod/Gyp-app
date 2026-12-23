@@ -325,7 +325,8 @@ function openPicker(mode, ctx) {
   if (mode === 'swap') { cur = EXI[sessToday().ex[ctx.i].id]; title = 'Заменить: ' + cur.ru; }
   const groups = cur ? [cur.g, ...Object.keys(GROUPS).filter(g => g !== cur.g)] : Object.keys(GROUPS);
   const html = `<div class="between"><h2 style="margin:0">${esc(title)}</h2><button class="x" data-act="close" aria-label="Закрыть">×</button></div>
-    ${groups.map((g, gi) => `<details ${gi === 0 && cur ? 'open' : ''} style="margin-top:10px"><summary><b>${esc(gName(g))}</b></summary>${EX.filter(e => e.g === g && (!cur || e.id !== cur.id)).sort((a, b) => cur ? (b.z === cur.z) - (a.z === cur.z) : 0).map(e => `<button class="pick" data-act="pick" data-v="${e.id}">${esc(e.ru)}<small>${esc(zName(e.g, e.z))} · ${e.sets}×${e.lo}–${e.hi}</small></button>`).join('')}</details>`).join('')}`;
+    ${cur ? `<div class="pcur">${cover(cur, 'mq', 'pimg')}<div><small>Сейчас</small><b>${esc(cur.ru)}</b><small>${esc(zName(cur.g, cur.z))}</small></div></div>` : ''}
+    ${groups.map((g, gi) => `<h3 class="pgh">${esc(gName(g))}${gi === 0 && cur ? ' <small>· похожие сверху</small>' : ''}</h3><div class="pgrid">${EX.filter(e => e.g === g && (!cur || e.id !== cur.id)).sort((a, b) => cur ? (b.z === cur.z) - (a.z === cur.z) : 0).map(e => `<button class="pcard" data-act="pick" data-v="${e.id}">${cover(e, 'mq', 'pimg')}<b>${esc(e.ru)}</b><small>${esc(zName(e.g, e.z))}</small></button>`).join('')}</div>`).join('')}`;
   $('#sheetIn').innerHTML = html; $('#sheet').hidden = false;
 }
 const closeSheet = () => { $('#sheet').hidden = true; pickFor = null; };

@@ -362,3 +362,12 @@ table.sets{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 .sets tr.ok td{background:color-mix(in srgb,var(--ok) 9%,transparent)}.sets tr.ok td.nw b{color:var(--ok)}
 .sets tr.cur td{background:color-mix(in srgb,var(--red) 8%,transparent)}
 #codebox{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);padding:8px}
+.pcur{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px;border-radius:14px;background:var(--card2)}
+.pcur .pimg{width:96px;height:64px;border-radius:10px;object-fit:cover;flex:none}
+.pcur small{display:block;color:var(--mute);font-size:12px}.pcur b{display:block;font-size:15px}
+.pgh{margin:18px 0 8px;font-size:16px}.pgh small{color:var(--mute);font:500 12px Inter,sans-serif}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pcard{display:grid;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 10px;color:var(--ink);cursor:pointer;font:inherit}
+.pcard:active{border-color:var(--red)}
+.pcard .pimg,.pcard .thumb{width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;border-radius:10px;background:var(--card2)}
+.pcard b{font-size:14px;line-height:1.25;padding:0 4px}.pcard small{color:var(--mute);font-size:12px;padding:0 4px;line-height:1.2}
