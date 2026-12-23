@@ -373,3 +373,11 @@ table.sets{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 .pcard b{font-size:14px;line-height:1.25;padding:0 4px}.pcard small{color:var(--mute);font-size:12px;padding:0 4px;line-height:1.2}
 .nophoto{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 4px}
 .nophoto .thumb{width:84px;height:84px}
+header.top button.brand{background:none;border:0;color:var(--ink);padding:6px 4px;margin:-6px -4px;cursor:pointer;text-align:left;border-radius:10px}
+header.top button.brand:active{background:var(--card2)}
+.resumebar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:25;width:min(720px,calc(100% - 24px));border:0;border-radius:16px;background:var(--red);color:#fff;padding:10px 16px;display:grid;text-align:left;cursor:pointer;box-shadow:0 10px 30px -10px var(--red);font:inherit}
+.resumebar b{font:800 16px Manrope,sans-serif}.resumebar span{font-size:13px;opacity:.9}
+body.hasresume{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.hasresume .restbar{bottom:calc(140px + env(safe-area-inset-bottom))}
+.resume{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.resume .day{color:var(--red);font-weight:700;font-size:14px}.resume h1{margin-top:4px}

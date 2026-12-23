@@ -128,17 +128,18 @@ function techHtml(e) {
 }
 
 /* ---------- views ---------- */
-let route = 'today', openTech = null, pickFor = null, moreSet = false;
+let route = 'today', openTech = null, pickFor = null, moreSet = false, showHome = false;
 function header(title, sub) { return `<div style="margin:6px 0 4px"><h1 style="margin:0">${esc(title)}</h1>${sub ? `<p class="mute" style="margin:4px 0 0">${esc(sub)}</p>` : ''}</div>`; }
 
 function vToday() {
   const s = sessToday(), wd = dow(new Date()), plan = S.plan[wd] || [];
-  if (s && !s.done) return vWorkout(s);
-  let h = weekStrip();
+  if (s && !s.done && !showHome) return vWorkout(s);
+  let h = (s && !s.done ? resumeCard(s) : '') + weekStrip();
   if (s && s.done) {
     h += `<section class="card hero2"><div class="day">${DAYS[wd]} · сегодня</div><h1>${esc(s.title)}</h1>
       <p class="okline">${ic('check')} Тренировка сохранена: ${nSets(s)} подходов, ${Math.round(tonnage(s))} кг общий вес</p>
       <div class="grid2"><button class="btn ghost" data-act="reopen">Продолжить</button><a class="btn ghost" href="#log">Журнал</a></div></section>`;
+  } else if (s && !s.done) {
   } else if (plan.length) {
     h += `<section class="card hero2"><div class="day">${DAYS[wd]} · сегодня</div><h1>${esc(titleOf(plan.map(x => x.id)))}</h1>
       <div class="strip">${plan.map(x => `<div class="sq">${cover(EXI[x.id], 'mq')}<span>${esc(EXI[x.id].ru)}</span></div>`).join('')}</div>
@@ -147,13 +148,19 @@ function vToday() {
   } else {
     h += `<section class="card hero2"><div class="day">${DAYS[wd]} · сегодня</div><h1>День отдыха</h1><p class="mute" style="margin:6px 0 0">Мышцы растут, пока ты отдыхаешь. Хочешь потренироваться, выбери ниже.</p></section>`;
   }
-  if (!s || !s.done) {
+  if (!s) {
     const other = [0, 1, 2, 3, 4, 5, 6].filter(j => j !== wd && (S.plan[j] || []).length);
     if (other.length) h += `<section class="card"><h3>Другая тренировка сегодня</h3><p class="help">Если пропустил прошлую. План на неделю не изменится.</p>
       <div class="daypick">${other.map(j => `<button class="btn ghost" data-act="start" data-v="${j}"><b>${DSH[j]}</b>&nbsp;${esc(titleOf(S.plan[j].map(x => x.id)))}</button>`).join('')}</div></section>`;
   }
   h += progressCard();
   return h;
+}
+function resumeCard(s) {
+  const i = curIdx(s), d = s.ex.filter(e => e.sets.length >= e.tgt[0]).length;
+  return `<section class="card resume"><div class="day">Тренировка идёт</div><h1>${esc(s.title)}</h1>
+    <p class="mute" style="margin:6px 0 12px">Ты остановился на упражнении ${i + 1} из ${s.ex.length}: <b style="color:var(--ink)">${esc(EXI[s.ex[i].id].ru)}</b>. Готово упражнений: ${d}, подходов: ${nSets(s)}.</p>
+    <button class="btn red big wide" data-act="resume">${ic('play')}Вернуться к тренировке</button></section>`;
 }
 function weekStrip() {
   const d0 = new Date(); d0.setDate(d0.getDate() - dow(d0));
@@ -314,6 +321,8 @@ function render(keepScroll) {
   v.innerHTML = route === 'log' ? vLog() : route === 'plan' ? vPlan() : route === 'food' ? vFood() : route === 'more' ? vMore() : vToday();
   if (openTech != null) MOTION.mount(v);
   if (keepScroll) window.scrollTo(0, y);
+  const as = sessToday(), rb = $('#resumebar');
+  if (rb) { const on = as && !as.done && route !== 'today'; rb.hidden = !on; document.body.classList.toggle('hasresume', !!on); if (on) rb.querySelector('span').textContent = `${as.title} · упражнение ${curIdx(as) + 1} из ${as.ex.length}`; }
   if (restEnd > Date.now()) tickRest();
   badge();
 }
@@ -382,8 +391,10 @@ document.addEventListener('click', ev => {
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   const a = el.dataset.act, v = el.dataset.v, s = sessToday();
   switch (a) {
-    case 'start': startFrom(+v); break;
-    case 'reopen': if (s) { s.done = false; save(); location.hash = 'today'; render(); } break;
+    case 'home': showHome = true; openTech = null; if (location.hash && location.hash !== '#today') location.hash = 'today'; else { render(); window.scrollTo(0, 0); } break;
+    case 'resume': showHome = false; openTech = null; if (location.hash && location.hash !== '#today') location.hash = 'today'; else { render(); window.scrollTo(0, 0); } break;
+    case 'start': showHome = false; startFrom(+v); break;
+    case 'reopen': if (s) { showHome = false; s.done = false; save(); location.hash = 'today'; render(); } break;
     case 'addset': {
       const i = +v, x = s.ex[i], e = EXI[x.id];
       const w = e.unit === 's' ? 0 : Math.max(0, num($('#w' + i).value)), r = Math.max(0, Math.round(num($('#r' + i).value)));
