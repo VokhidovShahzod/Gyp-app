@@ -371,3 +371,5 @@ table.sets{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 .pcard:active{border-color:var(--red)}
 .pcard .pimg,.pcard .thumb{width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;border-radius:10px;background:var(--card2)}
 .pcard b{font-size:14px;line-height:1.25;padding:0 4px}.pcard small{color:var(--mute);font-size:12px;padding:0 4px;line-height:1.2}
+.nophoto{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 4px}
+.nophoto .thumb{width:84px;height:84px}

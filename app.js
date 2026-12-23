@@ -220,7 +220,7 @@ function focusCard(s, x, i) {
   const w0 = lastSet ? lastSet.w : sg ? sg.w : lp ? lp.w : 0, r0 = lastSet ? lastSet.r : lp ? lp.r : lo;
   const done = k >= n, nextI = s.ex.findIndex((z, j) => j !== i && z.sets.length < z.tgt[0]);
   const v = (window.VIDEOS || {})[e.id];
-  const photo = v ? `<div class="vbox fph" data-ids="${v.join(',')}" data-i="0"><button class="vthumb" data-vp="play" aria-label="Видео: ${esc(e.ru)}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="" loading="lazy"><span class="vplay">${ic('play')}</span></button></div>` : '';
+  const photo = v ? `<div class="vbox fph" data-ids="${v.join(',')}" data-i="0"><button class="vthumb" data-vp="play" aria-label="Видео: ${esc(e.ru)}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="" loading="lazy"><span class="vplay">${ic('play')}</span></button></div>` : `<div class="nophoto"><div class="thumb">${ANAT.thumb(e.g, e.z)}</div><a class="btn sm ghost" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.ru + ' техника')}" target="_blank" rel="noopener">${ic('video')}Видео техники</a></div>`;
   const f = z => z ? (isS ? z.r + ' с' : `${fw(z.w)} × ${z.r}`) : '—';
   const rows = Array.from({ length: Math.max(n, k + (done && !moreSet ? 0 : 1)) }, (_, j) => {
     const z = x.sets[j], pv = l && l.sets[j];
