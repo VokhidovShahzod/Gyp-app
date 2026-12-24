@@ -426,3 +426,4 @@ a.prg{color:var(--ink);text-decoration:none}
 .cform{display:grid;gap:10px;margin-top:12px}.cform input,.cform select{min-height:46px;font-size:16px}
 .grid3c{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media (max-width:370px){.mw{grid-template-columns:1fr}.kinds button{font-size:12px}}
+.stp .plb{font:600 11px Inter,sans-serif;min-height:0;height:22px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);vertical-align:1px}
