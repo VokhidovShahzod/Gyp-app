@@ -301,6 +301,7 @@ function vMore() {
   return header('Ещё') + `<section class="card"><h3 style="margin:0">Отдых между подходами</h3><div class="daypick">${[60, 90, 120, 180].map(v => `<button class="chip${S.rest === v ? ' on' : ''}" data-act="rest" data-v="${v}">${v} сек</button>`).join('')}</div></section>
   <section class="card"><h3 style="margin:0">Резервная копия</h3><p class="help">Все данные хранятся в этом браузере (в двух местах сразу). Раз в неделю скачивай копию: с ней можно перенести всё на другой телефон.</p>
   <div class="grid2"><button class="btn ghost" data-act="export">Скачать копию</button><label class="btn ghost" style="cursor:pointer">Загрузить копию<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>
+  ${installCard()}
   <section class="card"><h3>Перенос на другой телефон</h3><p class="help">Нажми «Скопировать код», отправь его себе в Telegram, на новом телефоне открой сайт, вставь код сюда и нажми «Загрузить».</p>
   <button class="btn ghost wide" data-act="codeout">Скопировать код</button><textarea id="codebox" rows="3" placeholder="Вставь код сюда" style="width:100%;margin-top:10px"></textarea><button class="btn ghost wide" style="margin-top:8px" data-act="codein">Загрузить из кода</button></section>
   <section class="card"><h3 style="margin:0">Начать с чистого листа</h3><p class="help">Удаляет все тренировки, план и питание.</p><button class="btn ghost wide" data-act="wipe">Удалить все данные</button></section>
@@ -377,6 +378,16 @@ async function codeIn() {
     S = fix(o); save(); render(); toast('Данные загружены');
   } catch (e) { toast('Код не подошёл'); }
 }
+let instEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (route === 'more') render(true); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function installCard() {
+  if (standalone()) return `<section class="card"><h3>Приложение установлено</h3><p class="help" style="margin:0">Ты открыл «Мой зал» с экрана «Домой». Если тренировок здесь нет, перенеси их кодом: в Safari нажми «Скопировать код» ниже, а здесь вставь его и нажми «Загрузить из кода».</p></section>`;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  return `<section class="card"><h3>Установить на телефон</h3>
+  ${instEv ? `<button class="btn red wide" data-act="install">Установить приложение</button>` : ios ? `<ol class="steps" style="margin:6px 0 0"><li>Сначала нажми «Скопировать код» ниже: в установленном приложении тренировки нужно будет вставить.</li><li>Открой сайт в Safari, нажми «Поделиться» (квадрат со стрелкой) и «На экран „Домой“».</li><li>Открой иконку «Мой зал», зайди в «Ещё», вставь код и нажми «Загрузить из кода».</li></ol>` : `<p class="help" style="margin:0">В Chrome открой меню ⋮ и выбери «Установить приложение» или «Добавить на главный экран».</p>`}
+  <p class="help" style="margin:8px 0 0">Без интернета работает запись тренировок, план, журнал и питание. Видео с YouTube без интернета не откроются.</p></section>`;
+}
 function startFrom(j) {
   const plan = S.plan[j] || [];
   let s = sessToday();
@@ -428,6 +439,7 @@ document.addEventListener('click', ev => {
     }
     case 'delsess': { const t = S.sessions.find(x => x.id === v); if (!t) break; $('#sheetIn').innerHTML = `<h2>Удалить тренировку?</h2><p class="help">${esc(t.title)}, ${fmtDate(t.date)}, подходов: ${nSets(t)}. Вернуть её будет нельзя.</p><div class="grid2" style="margin-top:14px"><button class="btn ghost" data-act="close">Отмена</button><button class="btn red" data-act="delyes" data-v="${t.id}">Удалить</button></div>`; pickFor = null; $('#sheet').hidden = false; break; }
     case 'delyes': S.sessions = S.sessions.filter(x => x.id !== v); clearInterval(restI); restEnd = 0; $('#rest').hidden = true; document.body.classList.remove('resting'); openTech = null; save(); closeSheet(); render(); window.scrollTo(0, 0); toast('Тренировка удалена'); break;
+    case 'install': if (instEv) { instEv.prompt(); instEv.userChoice.finally(() => { instEv = null; render(true); }); } break;
     case 'codeout': codeOut(); break;
     case 'codein': codeIn(); break;
     case 'pset': { const x = S.plan[v][+el.dataset.i]; x.sets = Math.max(1, Math.min(8, x.sets + +el.dataset.d)); save(); render(true); break; }
@@ -456,6 +468,7 @@ window.addEventListener('hashchange', () => { openTech = null; render(); window.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } } });
 
 /* ---------- boot ---------- */
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 (async () => {
   const a = readLS();
   S = fix(a); migrateOld(S); render();
